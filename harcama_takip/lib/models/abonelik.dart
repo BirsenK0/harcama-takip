@@ -11,4 +11,17 @@ class Abonelik {
     required this.tutar,
     required this.gun,
   });
+
+  Map<String, dynamic> toMap() {
+    return {'ad': ad, 'tutar': tutar, 'gun': gun};
+  }
+
+  factory Abonelik.fromMap(String id, Map<String, dynamic> map) {
+    return Abonelik(
+      id: id,
+      ad: map['ad'] ?? '',
+      tutar: (map['tutar'] as num).toDouble(),
+      gun: map['gun'] ?? 1,
+    );
+  }
 }

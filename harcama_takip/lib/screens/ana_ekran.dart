@@ -16,6 +16,13 @@ class AnaEkran extends StatelessWidget {
     return ListenableBuilder(
       listenable: depo,
       builder: (context, _) {
+        // Firebase'den ilk veriler gelene kadar
+        if (!depo.yuklendi) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator(color: Renkler.murekkep)),
+          );
+        }
+
         final simdi = DateTime.now();
         final gider = depo.toplam(simdi.year, simdi.month, 'gider');
         final gelir = depo.toplam(simdi.year, simdi.month, 'gelir');

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../screens/abonelikler_ekrani.dart';
 import '../screens/islem_ekle_ekrani.dart';
@@ -58,12 +59,39 @@ class YanMenu extends StatelessWidget {
             const Spacer(),
             if (bekleyen > 0)
               Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: Text(
                   'Onay bekleyen $bekleyen gönderim var.',
                   style: const TextStyle(fontSize: 12, color: Renkler.gri),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Text(
+                        FirebaseAuth.instance.currentUser?.email ?? '',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: Renkler.gri),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      final nav = Navigator.of(context);
+                      nav.pop();
+                      nav.popUntil((route) => route.isFirst);
+                      FirebaseAuth.instance.signOut();
+                    },
+                    style: TextButton.styleFrom(foregroundColor: Renkler.uyari),
+                    child: const Text('Çıkış yap'),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

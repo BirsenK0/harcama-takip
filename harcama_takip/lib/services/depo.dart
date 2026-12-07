@@ -1,16 +1,33 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/abonelik.dart';
 import '../models/islem.dart';
 import '../models/kategori.dart';
 import 'varsayilan_kategoriler.dart';
 
-// Uygulamanın bütün verisi burada duruyor.
-// Şimdilik hafızada, sayfa yenilenince sıfırlanır.
-// Firebase'e geçince sadece bu dosyanın içi değişecek, ekranlar aynı kalacak.
+// Uygulamanın bütün verisi burada.
+// Veriler Firebase'de, her kullanıcının kendi alanında duruyor:
+//   kullanicilar/{uid}/islemler
+//   kullanicilar/{uid}/kategoriler
+//   kullanicilar/{uid}/abonelikler
 class Depo extends ChangeNotifier {
-  final List<Islem> islemler = [];
-  final List<Kategori> kategoriler = List.of(varsayilanKategoriler);
-  final List<Abonelik> abonelikler = [];
+  List<Islem> islemler = [];
+  List<Kategori> kategoriler = [];
+  List<Abonelik> abonelikler = [];
+
+  // ilk veriler gelene kadar ekranda yükleniyor göstereceğiz
+  bool yuklendi = false;
+
+  final _db = FirebaseFirestore.instance;
+  String? _uid;
+  final List<StreamSubscription> _dinleyiciler = [];
+  bool _islemlerGeldi = false;
+  bool _aboneliklerGeldi = false;
+
+  CollectionReference<Map<String, dynamic>> _koleksiyon(String ad) {
+    return _db.collection('kullanicilar').doc(_uid).collection(ad);
+  }
 
   int _sayac = 0;
 
@@ -19,44 +36,82 @@ class Depo extends ChangeNotifier {
     return '${DateTime.now().millisecondsSinceEpoch}_$_sayac';
   }
 
-  // ---------- işlemler ----------
+  // giriş yapılınca çağrılıyor
+  Future<void> baslat(String uid) async {
+    durdur();
+    _uid = uid;
 
-  void islemEkle(Islem islem) {
-    islemler.add(islem);
+    // ilk girişte varsayılan kategorileri ekle
+    final kontrol = await _koleksiyon('kategoriler').limit(1).get();
+    if (kontrol.docs.isEmpty) {
+      final toplu = _db.batch();
+      for (final k in varsayilanKategoriler) {
+        toplu.set(_koleksiyon('kategoriler').doc(k.id), k.toMap());
+      }
+      await toplu.commit();
+    }
+
+    // Firebase'deki değişiklikleri canlı dinle.
+    // Başka bir cihazdan (ya da SMS kestirmesinden) eklenen şeyler de anında gelir.
+    _dinleyiciler.add(_koleksiyon('islemler').snapshots().listen((snap) {
+      islemler = snap.docs.map((d) => Islem.fromMap(d.id, d.data())).toList();
+      _islemlerGeldi = true;
+      yuklendi = true;
+      abonelikleriIsle();
+      notifyListeners();
+    }));
+
+    _dinleyiciler.add(_koleksiyon('kategoriler').snapshots().listen((snap) {
+      kategoriler = snap.docs.map((d) => Kategori.fromMap(d.id, d.data())).toList();
+      notifyListeners();
+    }));
+
+    _dinleyiciler.add(_koleksiyon('abonelikler').snapshots().listen((snap) {
+      abonelikler = snap.docs.map((d) => Abonelik.fromMap(d.id, d.data())).toList();
+      _aboneliklerGeldi = true;
+      abonelikleriIsle();
+      notifyListeners();
+    }));
+  }
+
+  // çıkış yapılınca çağrılıyor
+  void durdur() {
+    for (final d in _dinleyiciler) {
+      d.cancel();
+    }
+    _dinleyiciler.clear();
+    _uid = null;
+    islemler = [];
+    kategoriler = [];
+    abonelikler = [];
+    yuklendi = false;
+    _islemlerGeldi = false;
+    _aboneliklerGeldi = false;
     notifyListeners();
   }
 
+  // ---------- işlemler ----------
+
+  // Ekrana ekleme işini dinleyici yapıyor, burada sadece Firebase'e yazıyoruz
+  void islemEkle(Islem islem) {
+    _koleksiyon('islemler').doc(islem.id).set(islem.toMap());
+  }
+
   void islemSil(String id) {
-    islemler.removeWhere((i) => i.id == id);
-    notifyListeners();
+    _koleksiyon('islemler').doc(id).delete();
   }
 
   // onay bekleyen gönderimi giderlere ekler
   void onayla(String id, String kategoriId) {
-    _guncelle(id, kategoriId: kategoriId, durum: 'eklendi');
+    _koleksiyon('islemler').doc(id).update({
+      'kategoriId': kategoriId,
+      'durum': 'eklendi',
+    });
   }
 
   // kategorisi olmayan harcamaya kategori verir
   void kategoriAta(String id, String kategoriId) {
-    _guncelle(id, kategoriId: kategoriId);
-  }
-
-  // Islem'in alanları final olduğu için yenisini oluşturup yerine koyuyoruz
-  void _guncelle(String id, {String? kategoriId, String? durum}) {
-    final index = islemler.indexWhere((i) => i.id == id);
-    if (index == -1) return;
-    final eski = islemler[index];
-    islemler[index] = Islem(
-      id: eski.id,
-      tutar: eski.tutar,
-      tip: eski.tip,
-      tarih: eski.tarih,
-      kategoriId: kategoriId ?? eski.kategoriId,
-      not: eski.not,
-      kaynak: eski.kaynak,
-      durum: durum ?? eski.durum,
-    );
-    notifyListeners();
+    _koleksiyon('islemler').doc(id).update({'kategoriId': kategoriId});
   }
 
   List<Islem> get bekleyenler =>
@@ -93,32 +148,30 @@ class Depo extends ChangeNotifier {
       kategoriler.where((k) => k.tip == tip).toList();
 
   void kategoriEkle(Kategori kategori) {
-    kategoriler.add(kategori);
-    notifyListeners();
+    _koleksiyon('kategoriler').doc(kategori.id).set(kategori.toMap());
   }
 
   // silinen kategorideki işlemler "Kategori seç" olarak kalır
   void kategoriSil(String id) {
-    kategoriler.removeWhere((k) => k.id == id);
-    notifyListeners();
+    _koleksiyon('kategoriler').doc(id).delete();
   }
 
   // ---------- abonelikler ----------
 
   void abonelikEkle(Abonelik abonelik) {
-    abonelikler.add(abonelik);
-    abonelikleriIsle();
-    notifyListeners();
+    _koleksiyon('abonelikler').doc(abonelik.id).set(abonelik.toMap());
   }
 
   void abonelikSil(String id) {
-    abonelikler.removeWhere((a) => a.id == id);
-    notifyListeners();
+    _koleksiyon('abonelikler').doc(id).delete();
   }
 
   // Ödeme günü gelmiş abonelikleri harcamalara ekler.
   // id'ye ay bilgisini koyduğumuz için aynı ay iki kere eklenmez.
   void abonelikleriIsle() {
+    // iki liste de gelmeden bakarsak yanlış karar verebiliriz
+    if (!_islemlerGeldi || !_aboneliklerGeldi || _uid == null) return;
+
     final bugun = DateTime.now();
     final ayinSonGunu = DateTime(bugun.year, bugun.month + 1, 0).day;
     final ay = bugun.month.toString().padLeft(2, '0');
@@ -131,7 +184,7 @@ class Depo extends ChangeNotifier {
       final id = 'abonelik_${a.id}_${bugun.year}-$ay';
       if (islemler.any((i) => i.id == id)) continue;
 
-      islemler.add(Islem(
+      islemEkle(Islem(
         id: id,
         tutar: a.tutar,
         tip: 'gider',
