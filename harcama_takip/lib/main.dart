@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-
-import 'screens/ana_ekran.dart';
-
 import 'package:google_fonts/google_fonts.dart';
-
+import 'screens/ana_ekran.dart';
+import 'services/depo.dart';
 import 'tema.dart';
 
 void main() {
+  // ödeme günü gelen abonelikleri harcamalara ekle
+  depo.abonelikleriIsle();
   runApp(const HarcamaUygulamasi());
 }
 
