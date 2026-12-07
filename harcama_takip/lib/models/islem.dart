@@ -7,7 +7,7 @@ class Islem {
   final String not;
   final String kaynak; //"elle", "kart","transfer "
   final String durum; //"eklendi" ya da "bekliyor"
-  final String tarih; //güncel tarih
+  final DateTime tarih; //güncel tarih
   Islem({
     required this.id,
     required this.tutar,
