@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/abonelik.dart';
 import '../models/islem.dart';
 import '../models/kategori.dart';
+import 'sms_cozucu.dart';
 import 'varsayilan_kategoriler.dart';
 
 // Uygulamanın bütün verisi burada.
@@ -11,6 +12,7 @@ import 'varsayilan_kategoriler.dart';
 //   kullanicilar/{uid}/islemler
 //   kullanicilar/{uid}/kategoriler
 //   kullanicilar/{uid}/abonelikler
+//   kullanicilar/{uid}/smsler  (Kestirme buraya ham SMS yazıyor)
 class Depo extends ChangeNotifier {
   List<Islem> islemler = [];
   List<Kategori> kategoriler = [];
@@ -72,6 +74,34 @@ class Depo extends ChangeNotifier {
       abonelikleriIsle();
       notifyListeners();
     }));
+
+    // Kestirmenin gönderdiği SMS'ler: çözüp işleme çeviriyoruz
+    _dinleyiciler.add(_koleksiyon('smsler').snapshots().listen((snap) {
+      for (final belge in snap.docs) {
+        _smsIsle(belge.id, belge.data());
+      }
+    }));
+  }
+
+  Future<void> _smsIsle(String smsId, Map<String, dynamic> veri) async {
+    final metin = (veri['metin'] ?? '').toString();
+    final sonuc = smsCoz(metin, DateTime.now());
+
+    if (sonuc != null) {
+      final transferMi = sonuc.kaynak == 'transfer';
+      // id'yi SMS'in id'sinden yapıyoruz, aynı SMS iki kere eklenmesin
+      islemEkle(Islem(
+        id: 'sms_$smsId',
+        tutar: sonuc.tutar,
+        tip: 'gider',
+        tarih: sonuc.tarih,
+        not: sonuc.not,
+        kaynak: sonuc.kaynak,
+        durum: transferMi ? 'bekliyor' : 'eklendi',
+      ));
+    }
+    // işlendi (ya da tanınmadı), ham SMS'i sil
+    await _koleksiyon('smsler').doc(smsId).delete();
   }
 
   // çıkış yapılınca çağrılıyor
