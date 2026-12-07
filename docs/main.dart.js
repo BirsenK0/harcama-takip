@@ -92117,14 +92117,17 @@ al9(a,b){var s=0,r=A.J(t.H),q=this,p,o,n,m,l,k
 var $async$z6=A.F(function(c,d){if(c===1)return A.G(d,r)
 for(;;)switch(s){case 0:l=b.h(0,"metin")
 k=A.b0U(J.dD(l==null?"":l),new A.bU(Date.now(),0,!1))
-if(k!=null){l=k.c
+s=k!=null?2:3
+break
+case 2:l=k.c
 p=k.a
 o=k.b
 n=k.d
 m=l==="transfer"?"bekliyor":"eklendi"
-q.ZT(new A.fu("sms_"+a,p,"gider","",o,n,l,m))}s=2
+q.ZT(new A.fu("sms_"+a,p,"gider","",o,n,l,m))
+s=4
 return A.D(q.h7("smsler").dC(a).a.j7(),$async$z6)
-case 2:return A.H(null,r)}})
+case 4:case 3:return A.H(null,r)}})
 return A.I($async$z6,r)},
 XU(){var s,r,q,p=this
 for(s=p.r,r=s.length,q=0;q<s.length;s.length===r||(0,A.w)(s),++q)s[q].b_()

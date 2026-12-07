@@ -99,9 +99,9 @@ class Depo extends ChangeNotifier {
         kaynak: sonuc.kaynak,
         durum: transferMi ? 'bekliyor' : 'eklendi',
       ));
+      // işlendi, ham SMS'i sil. Tanınmayanlar incelemek için kalsın.
+      await _koleksiyon('smsler').doc(smsId).delete();
     }
-    // işlendi (ya da tanınmadı), ham SMS'i sil
-    await _koleksiyon('smsler').doc(smsId).delete();
   }
 
   // çıkış yapılınca çağrılıyor
