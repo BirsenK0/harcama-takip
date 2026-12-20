@@ -6,12 +6,13 @@ class SmsSonucu {
   final DateTime tarih;
   final String kaynak; // "kart" ya da "transfer"
   final String not;
-
+  final String son4; // kartın son 4 hanesi, bulunamazsa boş
   SmsSonucu({
     required this.tutar,
     required this.tarih,
     required this.kaynak,
     this.not = '',
+    this.son4 = '',
   });
 }
 
@@ -24,9 +25,26 @@ final _tebKart = RegExp(
 
 // herhangi bir SMS'teki "1.250,50 TL" gibi tutar
 final _genelTutar = RegExp(r'([\d.]+,\d{2})\s*TL', caseSensitive: false);
+// hangi banka olursa olsun kartın son 4 hanesini bulmaya çalışır:
+// "1234 ile biten", "****1234", "son 4 hanesi 1234", "son 4 rakami 1234"
+final _genelSon4 = RegExp(
+  r'(\d{4})\s*ile biten|\*{2,}\s?(\d{4})|son 4 (?:hanesi|rakami|rakamı)\s*(\d{4})',
+  caseSensitive: false,
+);
+
+// eşleşen kısımdan 4 haneyi alır, bulamazsa boş döner
+String _son4Bul(String metin) {
+  final eslesme = _genelSon4.firstMatch(metin);
+  if (eslesme == null) return '';
+  // kalıbın üç parçasından hangisi tuttuysa onu al
+  return eslesme.group(1) ?? eslesme.group(2) ?? eslesme.group(3) ?? '';
+}
 
 // para gönderimi olduğunu gösteren kelimeler
-final _transferKelimeleri = RegExp(r'\b(EFT|HAVALE|FAST|GONDERILDI|GÖNDERİLDİ)\b', caseSensitive: false);
+final _transferKelimeleri = RegExp(
+  r'\b(EFT|HAVALE|FAST|GONDERILDI|GÖNDERİLDİ)\b',
+  caseSensitive: false,
+);
 
 double _tutarCevir(String metin) {
   // "1.250,50" -> 1250.50
@@ -59,5 +77,6 @@ SmsSonucu? smsCoz(String metin, DateTime gelisZamani) {
     tarih: gelisZamani,
     kaynak: transferMi ? 'transfer' : 'kart',
     not: transferMi ? 'Para gönderimi' : '',
+    son4: _son4Bul(metin),
   );
 }

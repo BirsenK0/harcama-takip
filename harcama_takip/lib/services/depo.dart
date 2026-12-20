@@ -1,7 +1,10 @@
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+
 import '../models/abonelik.dart';
+import '../models/hesap.dart';
 import '../models/islem.dart';
 import '../models/kategori.dart';
 import 'sms_cozucu.dart';
@@ -12,11 +15,13 @@ import 'varsayilan_kategoriler.dart';
 //   kullanicilar/{uid}/islemler
 //   kullanicilar/{uid}/kategoriler
 //   kullanicilar/{uid}/abonelikler
+//   kullanicilar/{uid}/hesaplar
 //   kullanicilar/{uid}/smsler  (Kestirme buraya ham SMS yazıyor)
 class Depo extends ChangeNotifier {
   List<Islem> islemler = [];
   List<Kategori> kategoriler = [];
   List<Abonelik> abonelikler = [];
+  List<Hesap> hesaplar = [];
 
   // ilk veriler gelene kadar ekranda yükleniyor göstereceğiz
   bool yuklendi = false;
@@ -26,6 +31,7 @@ class Depo extends ChangeNotifier {
   final List<StreamSubscription> _dinleyiciler = [];
   bool _islemlerGeldi = false;
   bool _aboneliklerGeldi = false;
+  bool _smsDinleniyor = false;
 
   CollectionReference<Map<String, dynamic>> _koleksiyon(String ad) {
     return _db.collection('kullanicilar').doc(_uid).collection(ad);
@@ -53,34 +59,67 @@ class Depo extends ChangeNotifier {
       await toplu.commit();
     }
 
+    // sonradan eklenen kategoriler eski hesaplarda yoksa ekle
+    for (final k in ekKategoriler) {
+      final belge = await _koleksiyon('kategoriler').doc(k.id).get();
+      if (!belge.exists) {
+        await _koleksiyon('kategoriler').doc(k.id).set(k.toMap());
+      }
+    }
+
     // Firebase'deki değişiklikleri canlı dinle.
     // Başka bir cihazdan (ya da SMS kestirmesinden) eklenen şeyler de anında gelir.
-    _dinleyiciler.add(_koleksiyon('islemler').snapshots().listen((snap) {
-      islemler = snap.docs.map((d) => Islem.fromMap(d.id, d.data())).toList();
-      _islemlerGeldi = true;
-      yuklendi = true;
-      abonelikleriIsle();
-      notifyListeners();
-    }));
+    _dinleyiciler.add(
+      _koleksiyon('islemler').snapshots().listen((snap) {
+        islemler = snap.docs.map((d) => Islem.fromMap(d.id, d.data())).toList();
+        _islemlerGeldi = true;
+        yuklendi = true;
+        abonelikleriIsle();
+        notifyListeners();
+      }),
+    );
 
-    _dinleyiciler.add(_koleksiyon('kategoriler').snapshots().listen((snap) {
-      kategoriler = snap.docs.map((d) => Kategori.fromMap(d.id, d.data())).toList();
-      notifyListeners();
-    }));
+    _dinleyiciler.add(
+      _koleksiyon('kategoriler').snapshots().listen((snap) {
+        kategoriler = snap.docs
+            .map((d) => Kategori.fromMap(d.id, d.data()))
+            .toList();
+        notifyListeners();
+      }),
+    );
 
-    _dinleyiciler.add(_koleksiyon('abonelikler').snapshots().listen((snap) {
-      abonelikler = snap.docs.map((d) => Abonelik.fromMap(d.id, d.data())).toList();
-      _aboneliklerGeldi = true;
-      abonelikleriIsle();
-      notifyListeners();
-    }));
+    _dinleyiciler.add(
+      _koleksiyon('abonelikler').snapshots().listen((snap) {
+        abonelikler = snap.docs
+            .map((d) => Abonelik.fromMap(d.id, d.data()))
+            .toList();
+        _aboneliklerGeldi = true;
+        abonelikleriIsle();
+        notifyListeners();
+      }),
+    );
 
-    // Kestirmenin gönderdiği SMS'ler: çözüp işleme çeviriyoruz
-    _dinleyiciler.add(_koleksiyon('smsler').snapshots().listen((snap) {
-      for (final belge in snap.docs) {
-        _smsIsle(belge.id, belge.data());
-      }
-    }));
+    _dinleyiciler.add(
+      _koleksiyon('hesaplar').snapshots().listen((snap) {
+        hesaplar = snap.docs.map((d) => Hesap.fromMap(d.id, d.data())).toList();
+        // id'ler zamandan üretildiği için eklenme sırasına göre dizilir
+        hesaplar.sort((a, b) => a.id.compareTo(b.id));
+        notifyListeners();
+
+        // SMS'leri kartlar geldikten sonra dinlemeye başla,
+        // yoksa son 4 haneyi hiçbir kartla eşleştiremeyiz
+        if (!_smsDinleniyor) {
+          _smsDinleniyor = true;
+          _dinleyiciler.add(
+            _koleksiyon('smsler').snapshots().listen((snap) {
+              for (final belge in snap.docs) {
+                _smsIsle(belge.id, belge.data());
+              }
+            }),
+          );
+        }
+      }),
+    );
   }
 
   Future<void> _smsIsle(String smsId, Map<String, dynamic> veri) async {
@@ -88,17 +127,26 @@ class Depo extends ChangeNotifier {
     final sonuc = smsCoz(metin, DateTime.now());
 
     if (sonuc != null) {
+      // son 4 hane bir kartla eşleşiyorsa harcama o karta yazılsın
+      String hesapId = '';
+      for (final h in hesaplar) {
+        if (h.son4.isNotEmpty && h.son4 == sonuc.son4) hesapId = h.id;
+      }
+
       final transferMi = sonuc.kaynak == 'transfer';
       // id'yi SMS'in id'sinden yapıyoruz, aynı SMS iki kere eklenmesin
-      islemEkle(Islem(
-        id: 'sms_$smsId',
-        tutar: sonuc.tutar,
-        tip: 'gider',
-        tarih: sonuc.tarih,
-        not: sonuc.not,
-        kaynak: sonuc.kaynak,
-        durum: transferMi ? 'bekliyor' : 'eklendi',
-      ));
+      islemEkle(
+        Islem(
+          id: 'sms_$smsId',
+          tutar: sonuc.tutar,
+          tip: 'gider',
+          tarih: sonuc.tarih,
+          not: sonuc.not,
+          kaynak: sonuc.kaynak,
+          durum: transferMi ? 'bekliyor' : 'eklendi',
+          hesapId: hesapId,
+        ),
+      );
       // işlendi, ham SMS'i sil. Tanınmayanlar incelemek için kalsın.
       await _koleksiyon('smsler').doc(smsId).delete();
     }
@@ -114,6 +162,8 @@ class Depo extends ChangeNotifier {
     islemler = [];
     kategoriler = [];
     abonelikler = [];
+    hesaplar = [];
+    _smsDinleniyor = false;
     yuklendi = false;
     _islemlerGeldi = false;
     _aboneliklerGeldi = false;
@@ -133,10 +183,9 @@ class Depo extends ChangeNotifier {
 
   // onay bekleyen gönderimi giderlere ekler
   void onayla(String id, String kategoriId) {
-    _koleksiyon('islemler').doc(id).update({
-      'kategoriId': kategoriId,
-      'durum': 'eklendi',
-    });
+    _koleksiyon('islemler')
+        .doc(id)
+        .update({'kategoriId': kategoriId, 'durum': 'eklendi'});
   }
 
   // kategorisi olmayan harcamaya kategori verir
@@ -150,8 +199,12 @@ class Depo extends ChangeNotifier {
   // verilen ayın onaylanmış işlemleri
   List<Islem> ayinIslemleri(int yil, int ay) {
     return islemler
-        .where((i) =>
-            i.tarih.year == yil && i.tarih.month == ay && i.durum == 'eklendi')
+        .where(
+          (i) =>
+              i.tarih.year == yil &&
+              i.tarih.month == ay &&
+              i.durum == 'eklendi',
+        )
         .toList();
   }
 
@@ -186,6 +239,111 @@ class Depo extends ChangeNotifier {
     _koleksiyon('kategoriler').doc(id).delete();
   }
 
+  // ---------- hesaplar (kartlar) ----------
+
+  Hesap? hesapBul(String id) {
+    for (final h in hesaplar) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+
+  void hesapEkle(Hesap hesap) {
+    _koleksiyon('hesaplar').doc(hesap.id).set(hesap.toMap());
+  }
+
+  // kart silinince işlemleri silinmez, kartsız olarak kalır
+  void hesapSil(String id) {
+    _koleksiyon('hesaplar').doc(id).delete();
+  }
+
+  // Bakiyeyi kaydetmiyoruz, her seferinde işlemlerden hesaplıyoruz.
+  // başlangıç + gelirler - giderler, virmanda çıkan eksi giren artı
+  double bakiye(Hesap hesap) {
+    double sonuc = hesap.baslangicBakiye;
+    for (final i in islemler) {
+      if (i.durum != 'eklendi') continue;
+
+      if (i.tip == 'gelir' && i.hesapId == hesap.id) sonuc += i.tutar;
+      if (i.tip == 'gider' && i.hesapId == hesap.id) sonuc -= i.tutar;
+      if (i.tip == 'virman') {
+        if (i.hesapId == hesap.id) sonuc -= i.tutar;
+        if (i.hedefHesapId == hesap.id) sonuc += i.tutar;
+      }
+    }
+    return sonuc;
+  }
+
+  // ana sayfadaki "Kartlarındaki toplam"
+  double get toplamBakiye {
+    double sonuc = 0;
+    for (final h in hesaplar) {
+      sonuc += bakiye(h);
+    }
+    return sonuc;
+  }
+
+  // Bankadaki gerçek bakiye yazılınca aradaki farkı işlem olarak ekler.
+  // Eksikse gider (kayıt dışı, banka ücreti...), fazlaysa gelir olur.
+  void bakiyeGuncelle(Hesap hesap, double gercekBakiye, String kategoriId) {
+    final fark = gercekBakiye - bakiye(hesap);
+
+    // 1 kuruştan küçük farkları yok say
+    if (fark.abs() >= 0.01) {
+      islemEkle(
+        Islem(
+          id: yeniId(),
+          tutar: fark.abs(),
+          tip: fark < 0 ? 'gider' : 'gelir',
+          kategoriId: fark < 0 ? kategoriId : 'diger_gelir',
+          tarih: DateTime.now(),
+          not: 'Bakiye farkı',
+          kaynak: 'duzeltme',
+          hesapId: hesap.id,
+        ),
+      );
+    }
+
+    // fark olmasa da "son güncelleme" tarihi yenilensin
+    _koleksiyon('hesaplar')
+        .doc(hesap.id)
+        .update({'sonGuncelleme': DateTime.now().toIso8601String()});
+  }
+
+  // fişteki "kayda geçmeyen" tutar
+  double kayitDisiToplam(int yil, int ay) {
+    double sonuc = 0;
+    for (final i in ayinIslemleri(yil, ay)) {
+      if (i.kaynak == 'duzeltme' && i.tip == 'gider') sonuc += i.tutar;
+    }
+    return sonuc;
+  }
+
+  // kendi kartların arasında para aktarma
+  void virmanEkle(String kaynakId, String hedefId, double tutar) {
+    islemEkle(
+      Islem(
+        id: yeniId(),
+        tutar: tutar,
+        tip: 'virman',
+        tarih: DateTime.now(),
+        kaynak: 'elle',
+        hesapId: kaynakId,
+        hedefHesapId: hedefId,
+      ),
+    );
+  }
+
+  // SMS'ten gelen gönderim aslında kendi hesabına gitmişse
+  void virmanaCevir(String id, String hedefHesapId) {
+    _koleksiyon('islemler').doc(id).update({
+      'tip': 'virman',
+      'hedefHesapId': hedefHesapId,
+      'kategoriId': '',
+      'durum': 'eklendi',
+    });
+  }
+
   // ---------- abonelikler ----------
 
   void abonelikEkle(Abonelik abonelik) {
@@ -214,15 +372,17 @@ class Depo extends ChangeNotifier {
       final id = 'abonelik_${a.id}_${bugun.year}-$ay';
       if (islemler.any((i) => i.id == id)) continue;
 
-      islemEkle(Islem(
-        id: id,
-        tutar: a.tutar,
-        tip: 'gider',
-        kategoriId: 'abonelikler',
-        tarih: DateTime(bugun.year, bugun.month, odemeGunu),
-        not: a.ad,
-        kaynak: 'abonelik',
-      ));
+      islemEkle(
+        Islem(
+          id: id,
+          tutar: a.tutar,
+          tip: 'gider',
+          kategoriId: 'abonelikler',
+          tarih: DateTime(bugun.year, bugun.month, odemeGunu),
+          not: a.ad,
+          kaynak: 'abonelik',
+        ),
+      );
     }
   }
 }
