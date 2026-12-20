@@ -1,10 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/depo.dart';
 import '../tema.dart';
 import '../yardimci.dart';
+
+// paylaşılan kestirmenin linki
+const _kestirmeLinki =
+    'https://www.icloud.com/shortcuts/f6d7d869c322455e92c6a2a9a8e2259f';
 
 class AyarlarEkrani extends StatefulWidget {
   const AyarlarEkrani({super.key});
@@ -44,21 +48,17 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
     );
   }
 
-  Future<void> _koduKopyala(String kod) async {
-    await Clipboard.setData(ClipboardData(text: kod));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Kod kopyalandı. Kestirme kurulurken yapıştır.'),
-      ),
-    );
+  Future<void> _ac(Uri adres) async {
+    final acildi = await launchUrl(adres, mode: LaunchMode.externalApplication);
+    if (!acildi && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Açılamadı')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final kullanici = FirebaseAuth.instance.currentUser;
-    // kestirme SMS'leri bu koda göre doğru kişiye yazıyor
-    final kod = kullanici?.uid ?? '';
 
     return Scaffold(
       body: SafeArea(
@@ -134,20 +134,19 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
             _bolumBasligi('SMS ile otomatik ekleme'),
             _kutu(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Kullanıcı kodun',
-                    style: TextStyle(fontSize: 12, color: Renkler.gri),
+                    'Bankadan gelen harcama SMS\'lerinin kendiliğinden eklenmesi için önce rehberi aç, '
+                    'sonra kestirmeyi ekle. Kestirmeye bu uygulamadaki e-posta ve şifreni yazman gerekecek.',
+                    style: TextStyle(fontSize: 13, height: 1.45),
                   ),
-                  const SizedBox(height: 4),
-                  SelectableText(kod, style: rakam(boyut: 13)),
                   const SizedBox(height: 12),
                   SizedBox(
-                    width: double.infinity,
                     height: 48,
                     child: TextButton(
-                      onPressed: () => _koduKopyala(kod),
+                      // rehber.pdf, web klasöründe duruyor; uygulamanın adresine göre açılıyor
+                      onPressed: () => _ac(Uri.base.resolve('rehber.pdf')),
                       style: TextButton.styleFrom(
                         backgroundColor: Renkler.murekkep,
                         foregroundColor: Colors.white,
@@ -156,19 +155,30 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
                         ),
                       ),
                       child: const Text(
-                        'Kodu kopyala',
+                        'Kurulum rehberini aç',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: () => _ac(Uri.parse(_kestirmeLinki)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Renkler.murekkep,
+                        side: const BorderSide(color: Renkler.cizgi),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Kestirmeyi ekle',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text(
-                'Bu kod, bankadan gelen SMS\'lerin senin hesabına düşmesini sağlıyor. Kimseyle paylaşma.',
-                style: TextStyle(fontSize: 12, height: 1.4, color: Renkler.gri),
               ),
             ),
           ],
