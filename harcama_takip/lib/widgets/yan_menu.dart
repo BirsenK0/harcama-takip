@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../screens/abonelikler_ekrani.dart';
+import '../screens/ayarlar_ekrani.dart';
+import '../screens/ayin_fisi_ekrani.dart';
 import '../screens/islem_ekle_ekrani.dart';
 import '../screens/kategoriler_ekrani.dart';
 import '../screens/ozet_ekrani.dart';
@@ -41,7 +44,10 @@ class YanMenu extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Harcama Takip', style: baslik(boyut: 22)),
-                  Text('${aylarBuyuk[simdi.month - 1]} ${simdi.year}', style: etiket()),
+                  Text(
+                    '${aylarBuyuk[simdi.month - 1]} ${simdi.year}',
+                    style: etiket(),
+                  ),
                 ],
               ),
             ),
@@ -52,10 +58,27 @@ class YanMenu extends StatelessWidget {
               nav.popUntil((route) => route.isFirst);
             }),
             _menuSatiri('Aylık özet', () => _git(context, const OzetEkrani())),
-            _menuSatiri('Gelir ekle',
-                () => _git(context, const IslemEkleEkrani(baslangicTipi: 'gelir'))),
-            _menuSatiri('Abonelikler', () => _git(context, const AboneliklerEkrani())),
-            _menuSatiri('Kategoriler', () => _git(context, const KategorilerEkrani())),
+            _menuSatiri('Ayın fişi', () {
+              // ayın ilk 5 gününde geçen ayın fişini göster
+              final ay = simdi.day <= 5
+                  ? DateTime(simdi.year, simdi.month - 1)
+                  : simdi;
+              _git(context, AyinFisiEkrani(yil: ay.year, ay: ay.month));
+            }),
+            _menuSatiri(
+              'Gelir ekle',
+              () =>
+                  _git(context, const IslemEkleEkrani(baslangicTipi: 'gelir')),
+            ),
+            _menuSatiri(
+              'Abonelikler',
+              () => _git(context, const AboneliklerEkrani()),
+            ),
+            _menuSatiri(
+              'Kategoriler',
+              () => _git(context, const KategorilerEkrani()),
+            ),
+            _menuSatiri('Ayarlar', () => _git(context, const AyarlarEkrani())),
             const Spacer(),
             if (bekleyen > 0)
               Padding(
@@ -75,7 +98,10 @@ class YanMenu extends StatelessWidget {
                       child: Text(
                         FirebaseAuth.instance.currentUser?.email ?? '',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: Renkler.gri),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Renkler.gri,
+                        ),
                       ),
                     ),
                   ),

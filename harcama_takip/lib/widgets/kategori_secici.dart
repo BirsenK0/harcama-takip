@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/depo.dart';
 import '../tema.dart';
 import '../yardimci.dart';
@@ -9,7 +10,9 @@ Future<String?> kategoriSec(BuildContext context, String tip, {String? soru}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Renkler.kagit,
-    shape: const RoundedRectangleBorder(),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
     builder: (context) {
       final liste = depo.tipinKategorileri(tip);
       return SafeArea(
@@ -30,14 +33,24 @@ Future<String?> kategoriSec(BuildContext context, String tip, {String? soru}) {
                       onPressed: () => Navigator.pop(context, k.id),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Renkler.murekkep,
-                        side: const BorderSide(color: Renkler.murekkep, width: 1.5),
-                        shape: const RoundedRectangleBorder(),
+                        backgroundColor: Renkler.kutu,
+                        side: const BorderSide(color: Renkler.cizgi),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                        ),
                         minimumSize: const Size(0, 44),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(width: 8, height: 8, color: Color(k.renk)),
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: Color(k.renk),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                           const SizedBox(width: 8),
                           Text(k.ad),
                         ],

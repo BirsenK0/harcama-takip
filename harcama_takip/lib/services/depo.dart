@@ -23,6 +23,12 @@ class Depo extends ChangeNotifier {
   List<Abonelik> abonelikler = [];
   List<Hesap> hesaplar = [];
 
+  // Ayarlar'dan girilen aylık bütçe, 0 ise girilmemiş
+  double aylikButce = 0;
+
+  // ay sonunda yazılan "gelecek ay neyi farklı yapacağım" notları, "2026-12" gibi anahtarla
+  Map<String, String> ayNotlari = {};
+
   // ilk veriler gelene kadar ekranda yükleniyor göstereceğiz
   bool yuklendi = false;
 
@@ -99,6 +105,22 @@ class Depo extends ChangeNotifier {
       }),
     );
 
+    // kullanıcının kendi belgesi: aylık bütçe gibi ayarlar burada
+    _dinleyiciler.add(
+      _db.collection('kullanicilar').doc(uid).snapshots().listen((belge) {
+        aylikButce = ((belge.data()?['aylikButce'] as num?) ?? 0).toDouble();
+        final notlar = belge.data()?['ayNotlari'];
+        ayNotlari = {};
+        if (notlar is Map) {
+          notlar.forEach(
+            (anahtar, deger) =>
+                ayNotlari[anahtar.toString()] = deger.toString(),
+          );
+        }
+        notifyListeners();
+      }),
+    );
+
     _dinleyiciler.add(
       _koleksiyon('hesaplar').snapshots().listen((snap) {
         hesaplar = snap.docs.map((d) => Hesap.fromMap(d.id, d.data())).toList();
@@ -163,6 +185,8 @@ class Depo extends ChangeNotifier {
     kategoriler = [];
     abonelikler = [];
     hesaplar = [];
+    aylikButce = 0;
+    ayNotlari = {};
     _smsDinleniyor = false;
     yuklendi = false;
     _islemlerGeldi = false;
@@ -342,6 +366,51 @@ class Depo extends ChangeNotifier {
       'kategoriId': '',
       'durum': 'eklendi',
     });
+  }
+
+  // ---------- ayarlar ----------
+
+  void butceKaydet(double tutar) {
+    _db.collection('kullanicilar').doc(_uid).set(
+      {'aylikButce': tutar},
+      SetOptions(merge: true), // belgedeki başka alanlar silinmesin
+    );
+  }
+
+  String _ayAnahtari(int yil, int ay) =>
+      '$yil-${ay.toString().padLeft(2, '0')}';
+
+  String ayNotu(int yil, int ay) => ayNotlari[_ayAnahtari(yil, ay)] ?? '';
+
+  void ayNotuKaydet(int yil, int ay, String not) {
+    _db.collection('kullanicilar').doc(_uid).set(
+      {
+        'ayNotlari': {_ayAnahtari(yil, ay): not},
+      },
+      SetOptions(merge: true), // diğer ayların notları silinmesin
+    );
+  }
+
+  // Harcama ekleme ekranındaki hazır butonlar.
+  // Son 60 günde notu en çok tekrar eden 4 harcamanın en yenisini döner.
+  List<Islem> get sikKullanilanlar {
+    final sinir = DateTime.now().subtract(const Duration(days: 60));
+    final sayac = <String, int>{};
+    final enYeni = <String, Islem>{};
+
+    for (final i in islemler) {
+      if (i.tip != 'gider' || i.not.isEmpty || i.tarih.isBefore(sinir))
+        continue;
+      if (i.kaynak == 'duzeltme') continue; // "Bakiye farkı" buton olmasın
+      final anahtar = i.not.toLowerCase();
+      sayac[anahtar] = (sayac[anahtar] ?? 0) + 1;
+      final onceki = enYeni[anahtar];
+      if (onceki == null || i.tarih.isAfter(onceki.tarih)) enYeni[anahtar] = i;
+    }
+
+    final notlar = sayac.keys.toList()
+      ..sort((a, b) => sayac[b]!.compareTo(sayac[a]!));
+    return [for (final n in notlar.take(4)) enYeni[n]!];
   }
 
   // ---------- abonelikler ----------

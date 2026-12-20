@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../tema.dart';
 import '../yardimci.dart';
 
@@ -38,11 +39,15 @@ class _GirisEkraniState extends State<GirisEkrani> {
 
     try {
       if (yeniHesap) {
-        await FirebaseAuth.instance
-            .createUserWithEmailAndPassword(email: eposta, password: sifre);
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: eposta,
+          password: sifre,
+        );
       } else {
-        await FirebaseAuth.instance
-            .signInWithEmailAndPassword(email: eposta, password: sifre);
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: eposta,
+          password: sifre,
+        );
       }
       // başarılıysa main.dart ana ekrana kendisi geçiyor
     } on FirebaseAuthException catch (e) {
@@ -86,10 +91,13 @@ class _GirisEkraniState extends State<GirisEkrani> {
                 children: [
                   Text('Harcama Takip', style: baslik(boyut: 28)),
                   const SizedBox(height: 6),
-                  const Text('Harcamalarını görmek için giriş yap.',
-                      style: TextStyle(color: Renkler.gri)),
+                  const Text(
+                    'Harcamalarını görmek için giriş yap.',
+                    style: TextStyle(color: Renkler.gri),
+                  ),
                   const SizedBox(height: 32),
                   Text('E-POSTA', style: etiket()),
+                  const SizedBox(height: 6),
                   TextField(
                     controller: _epostaKontrol,
                     keyboardType: TextInputType.emailAddress,
@@ -99,6 +107,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   ),
                   const SizedBox(height: 20),
                   Text('ŞİFRE', style: etiket()),
+                  const SizedBox(height: 6),
                   TextField(
                     controller: _sifreKontrol,
                     obscureText: true,
@@ -114,29 +123,48 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   SizedBox(
                     height: 54,
                     child: TextButton(
-                      onPressed: _bekliyor ? null : () => _devam(yeniHesap: false),
+                      onPressed: _bekliyor
+                          ? null
+                          : () => _devam(yeniHesap: false),
                       style: TextButton.styleFrom(
                         backgroundColor: Renkler.murekkep,
                         foregroundColor: Renkler.kagit,
                         disabledBackgroundColor: Renkler.gri,
-                        shape: const RoundedRectangleBorder(),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
                       ),
-                      child: Text(_bekliyor ? 'Bekle...' : 'Giriş yap',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        _bekliyor ? 'Bekle...' : 'Giriş yap',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
                     height: 50,
                     child: OutlinedButton(
-                      onPressed: _bekliyor ? null : () => _devam(yeniHesap: true),
+                      onPressed: _bekliyor
+                          ? null
+                          : () => _devam(yeniHesap: true),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Renkler.murekkep,
-                        side: const BorderSide(color: Renkler.murekkep, width: 1.5),
-                        shape: const RoundedRectangleBorder(),
+                        backgroundColor: Renkler.kutu,
+                        side: const BorderSide(color: Renkler.cizgi),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
                       ),
-                      child: const Text('Hesap oluştur',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      child: const Text(
+                        'Hesap oluştur',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -150,8 +178,17 @@ class _GirisEkraniState extends State<GirisEkrani> {
 
   InputDecoration _alanStili() {
     return const InputDecoration(
-      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFFCFCFCF))),
-      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Renkler.murekkep)),
+      filled: true,
+      fillColor: Renkler.kutu,
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: Renkler.cizgi),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: Renkler.murekkep, width: 2),
+      ),
     );
   }
 }

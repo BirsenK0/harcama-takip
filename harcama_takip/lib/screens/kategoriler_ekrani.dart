@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/kategori.dart';
 import '../services/depo.dart';
 import '../tema.dart';
@@ -7,9 +8,16 @@ import '../yardimci.dart';
 
 // Yeni kategori eklerken seçilebilecek renkler
 const _renkSecenekleri = [
-  0xFF2F6FEB, 0xFFE8590C, 0xFF0F9D76, 0xFF7048E8,
-  0xFFD6336C, 0xFFF06595, 0xFF1098AD, 0xFF0B7A5C,
-  0xFFB4410A, 0xFF9A9A9A,
+  0xFF2F6FEB,
+  0xFFE8590C,
+  0xFF0F9D76,
+  0xFF7048E8,
+  0xFFD6336C,
+  0xFFF06595,
+  0xFF1098AD,
+  0xFF0B7A5C,
+  0xFFB4410A,
+  0xFF9A9A9A,
 ];
 
 class KategorilerEkrani extends StatelessWidget {
@@ -33,8 +41,12 @@ class KategorilerEkrani extends StatelessWidget {
                         children: [
                           Builder(
                             builder: (context) => IconButton(
-                              onPressed: () => Scaffold.of(context).openDrawer(),
-                              icon: const Icon(Icons.menu, color: Renkler.murekkep),
+                              onPressed: () =>
+                                  Scaffold.of(context).openDrawer(),
+                              icon: const Icon(
+                                Icons.menu,
+                                color: Renkler.murekkep,
+                              ),
                               tooltip: 'Menü',
                             ),
                           ),
@@ -44,11 +56,13 @@ class KategorilerEkrani extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text('GİDER KATEGORİLERİ', style: etiket()),
                       const SizedBox(height: 6),
-                      for (final k in depo.tipinKategorileri('gider')) _satir(context, k),
+                      for (final k in depo.tipinKategorileri('gider'))
+                        _satir(context, k),
                       const SizedBox(height: 20),
                       Text('GELİR KATEGORİLERİ', style: etiket()),
                       const SizedBox(height: 6),
-                      for (final k in depo.tipinKategorileri('gelir')) _satir(context, k),
+                      for (final k in depo.tipinKategorileri('gelir'))
+                        _satir(context, k),
                     ],
                   ),
                 ),
@@ -61,11 +75,19 @@ class KategorilerEkrani extends StatelessWidget {
                       onPressed: () => _yeniKategori(context),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Renkler.murekkep,
-                        side: const BorderSide(color: Renkler.murekkep, width: 1.5),
-                        shape: const RoundedRectangleBorder(),
+                        backgroundColor: Renkler.kutu,
+                        side: const BorderSide(color: Renkler.cizgi),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
                       ),
-                      child: const Text('+ Yeni kategori',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      child: const Text(
+                        '+ Yeni kategori',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -79,19 +101,33 @@ class KategorilerEkrani extends StatelessWidget {
 
   Widget _satir(BuildContext context, Kategori k) {
     return Container(
-      height: 48,
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Renkler.cizgi)),
+      height: 52,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(left: 14),
+      decoration: BoxDecoration(
+        color: Renkler.kutu,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Renkler.cizgi),
       ),
       child: Row(
         children: [
-          Container(width: 10, height: 10, color: Color(k.renk)),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: Color(k.renk),
+              shape: BoxShape.circle,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(child: Text(k.ad, style: const TextStyle(fontSize: 15))),
           TextButton(
             onPressed: () => _silSor(context, k),
             style: TextButton.styleFrom(foregroundColor: Renkler.uyari),
-            child: const Text('Sil', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: const Text(
+              'Sil',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -102,13 +138,17 @@ class KategorilerEkrani extends StatelessWidget {
     final sil = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: const RoundedRectangleBorder(),
         title: Text('"${k.ad}" silinsin mi?'),
-        content: const Text('Bu kategorideki işlemler silinmez, "Kategori seç" olarak kalır.'),
+        content: const Text(
+          'Bu kategorideki işlemler silinmez, "Kategori seç" olarak kalır.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Vazgeç', style: TextStyle(color: Renkler.murekkep)),
+            child: const Text(
+              'Vazgeç',
+              style: TextStyle(color: Renkler.murekkep),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -132,7 +172,6 @@ class KategorilerEkrani extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setDiyalog) {
             return AlertDialog(
-              shape: const RoundedRectangleBorder(),
               title: const Text('Yeni kategori'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -153,14 +192,24 @@ class KategorilerEkrani extends StatelessWidget {
                             child: Container(
                               height: 40,
                               alignment: Alignment.center,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
                               decoration: BoxDecoration(
-                                color: tip == t ? Renkler.murekkep : Renkler.kagit,
-                                border: Border.all(color: Renkler.murekkep, width: 1.5),
+                                color: tip == t
+                                    ? Renkler.murekkep
+                                    : Renkler.kutu,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: tip == t
+                                      ? Renkler.murekkep
+                                      : Renkler.cizgi,
+                                ),
                               ),
                               child: Text(
                                 t == 'gider' ? 'Gider' : 'Gelir',
                                 style: TextStyle(
-                                  color: tip == t ? Renkler.kagit : Renkler.murekkep,
+                                  color: tip == t
+                                      ? Renkler.kagit
+                                      : Renkler.murekkep,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -182,9 +231,13 @@ class KategorilerEkrani extends StatelessWidget {
                             height: 32,
                             decoration: BoxDecoration(
                               color: Color(r),
+                              shape: BoxShape.circle,
                               border: Border.all(
-                                color: renk == r ? Renkler.murekkep : Colors.transparent,
+                                color: renk == r
+                                    ? Renkler.murekkep
+                                    : Colors.transparent,
                                 width: 3,
+                                strokeAlign: BorderSide.strokeAlignOutside,
                               ),
                             ),
                           ),
@@ -196,22 +249,27 @@ class KategorilerEkrani extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Vazgeç', style: TextStyle(color: Renkler.murekkep)),
+                  child: const Text(
+                    'Vazgeç',
+                    style: TextStyle(color: Renkler.murekkep),
+                  ),
                 ),
                 TextButton(
                   onPressed: () {
                     final ad = adKontrol.text.trim();
                     if (ad.isEmpty) return;
-                    depo.kategoriEkle(Kategori(
-                      id: depo.yeniId(),
-                      ad: ad,
-                      renk: renk,
-                      tip: tip,
-                    ));
+                    depo.kategoriEkle(
+                      Kategori(id: depo.yeniId(), ad: ad, renk: renk, tip: tip),
+                    );
                     Navigator.pop(context);
                   },
-                  child: const Text('Ekle',
-                      style: TextStyle(color: Renkler.murekkep, fontWeight: FontWeight.w700)),
+                  child: const Text(
+                    'Ekle',
+                    style: TextStyle(
+                      color: Renkler.murekkep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             );

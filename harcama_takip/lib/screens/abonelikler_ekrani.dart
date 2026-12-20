@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../models/abonelik.dart';
 import '../services/depo.dart';
 import '../tema.dart';
+import '../widgets/abonelik_logosu.dart';
 import '../widgets/yan_menu.dart';
 import '../yardimci.dart';
 
@@ -20,7 +22,9 @@ class AboneliklerEkrani extends StatelessWidget {
     final gelecekSonGun = DateTime(gelecekAy.year, gelecekAy.month + 1, 0).day;
     final gelecekOdeme = a.gun > gelecekSonGun ? gelecekSonGun : a.gun;
     final hedef = DateTime(gelecekAy.year, gelecekAy.month, gelecekOdeme);
-    return hedef.difference(DateTime(bugun.year, bugun.month, bugun.day)).inDays;
+    return hedef
+        .difference(DateTime(bugun.year, bugun.month, bugun.day))
+        .inDays;
   }
 
   @override
@@ -37,7 +41,8 @@ class AboneliklerEkrani extends StatelessWidget {
 
         Abonelik? yaklasan;
         for (final a in liste) {
-          if (yaklasan == null || _kalanGun(a) < _kalanGun(yaklasan)) yaklasan = a;
+          if (yaklasan == null || _kalanGun(a) < _kalanGun(yaklasan))
+            yaklasan = a;
         }
 
         return Scaffold(
@@ -53,8 +58,12 @@ class AboneliklerEkrani extends StatelessWidget {
                         children: [
                           Builder(
                             builder: (context) => IconButton(
-                              onPressed: () => Scaffold.of(context).openDrawer(),
-                              icon: const Icon(Icons.menu, color: Renkler.murekkep),
+                              onPressed: () =>
+                                  Scaffold.of(context).openDrawer(),
+                              icon: const Icon(
+                                Icons.menu,
+                                color: Renkler.murekkep,
+                              ),
                               tooltip: 'Menü',
                             ),
                           ),
@@ -72,14 +81,20 @@ class AboneliklerEkrani extends StatelessWidget {
                       if (liste.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text('Henüz abonelik eklenmedi',
-                              style: TextStyle(color: Renkler.gri)),
+                          child: Text(
+                            'Henüz abonelik eklenmedi',
+                            style: TextStyle(color: Renkler.gri),
+                          ),
                         ),
                       for (final a in liste) _satir(context, a),
                       const SizedBox(height: 12),
                       const Text(
                         'Her abonelik, ödeme gününde harcamalara otomatik eklenir. Silmek için üstüne uzun bas.',
-                        style: TextStyle(fontSize: 12, height: 1.5, color: Renkler.gri),
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          color: Renkler.gri,
+                        ),
                       ),
                     ],
                   ),
@@ -93,11 +108,19 @@ class AboneliklerEkrani extends StatelessWidget {
                       onPressed: () => _yeniAbonelik(context),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Renkler.murekkep,
-                        side: const BorderSide(color: Renkler.murekkep, width: 1.5),
-                        shape: const RoundedRectangleBorder(),
+                        backgroundColor: Renkler.kutu,
+                        side: const BorderSide(color: Renkler.cizgi),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
                       ),
-                      child: const Text('+ Abonelik ekle',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      child: const Text(
+                        '+ Abonelik ekle',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -115,20 +138,25 @@ class AboneliklerEkrani extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8DB),
-        border: Border.all(color: Renkler.murekkep, width: 1.5),
+        color: Renkler.kutu,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Renkler.sari, width: 1.5),
       ),
       child: Row(
         children: [
+          AbonelikLogosu(ad: a.ad, boyut: 36),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('YAKLAŞAN',
-                    style: etiket().copyWith(
-                      color: Renkler.murekkep,
-                      fontWeight: FontWeight.w700,
-                    )),
+                Text(
+                  'YAKLAŞAN',
+                  style: etiket().copyWith(
+                    color: Renkler.murekkep,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text('${a.ad} · $ne', style: const TextStyle(fontSize: 15)),
               ],
@@ -144,21 +172,31 @@ class AboneliklerEkrani extends StatelessWidget {
     return InkWell(
       onLongPress: () => _silSor(context, a),
       child: Container(
-        height: 56,
+        height: 64,
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Renkler.cizgi)),
         ),
         child: Row(
           children: [
+            AbonelikLogosu(ad: a.ad),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(a.ad, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                  Text(
+                    a.ad,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   const SizedBox(height: 3),
-                  Text('Her ayın ${a.gun}. günü',
-                      style: const TextStyle(fontSize: 12, color: Renkler.gri)),
+                  Text(
+                    'Her ayın ${a.gun}. günü',
+                    style: const TextStyle(fontSize: 12, color: Renkler.gri),
+                  ),
                 ],
               ),
             ),
@@ -173,13 +211,17 @@ class AboneliklerEkrani extends StatelessWidget {
     final sil = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: const RoundedRectangleBorder(),
         title: Text('"${a.ad}" silinsin mi?'),
-        content: const Text('Daha önce harcamalara eklenmiş ödemeler silinmez.'),
+        content: const Text(
+          'Daha önce harcamalara eklenmiş ödemeler silinmez.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Vazgeç', style: TextStyle(color: Renkler.murekkep)),
+            child: const Text(
+              'Vazgeç',
+              style: TextStyle(color: Renkler.murekkep),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -203,7 +245,6 @@ class AboneliklerEkrani extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setDiyalog) {
             return AlertDialog(
-              shape: const RoundedRectangleBorder(),
               title: const Text('Yeni abonelik'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -211,49 +252,75 @@ class AboneliklerEkrani extends StatelessWidget {
                   TextField(
                     controller: adKontrol,
                     autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Adı (örn. Netflix)'),
+                    decoration: const InputDecoration(
+                      labelText: 'Adı (örn. Netflix)',
+                    ),
                   ),
                   TextField(
                     controller: tutarKontrol,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Aylık tutar (₺)'),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Aylık tutar (₺)',
+                    ),
                   ),
                   TextField(
                     controller: gunKontrol,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Ayın kaçında ödeniyor? (1-31)'),
+                    decoration: const InputDecoration(
+                      labelText: 'Ayın kaçında ödeniyor? (1-31)',
+                    ),
                   ),
                   if (hata != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(hata!, style: const TextStyle(color: Renkler.uyari)),
+                      child: Text(
+                        hata!,
+                        style: const TextStyle(color: Renkler.uyari),
+                      ),
                     ),
                 ],
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Vazgeç', style: TextStyle(color: Renkler.murekkep)),
+                  child: const Text(
+                    'Vazgeç',
+                    style: TextStyle(color: Renkler.murekkep),
+                  ),
                 ),
                 TextButton(
                   onPressed: () {
                     final ad = adKontrol.text.trim();
                     final tutar = tutarOku(tutarKontrol.text);
                     final gun = int.tryParse(gunKontrol.text.trim());
-                    if (ad.isEmpty || tutar == null || tutar <= 0 || gun == null || gun < 1 || gun > 31) {
+                    if (ad.isEmpty ||
+                        tutar == null ||
+                        tutar <= 0 ||
+                        gun == null ||
+                        gun < 1 ||
+                        gun > 31) {
                       setDiyalog(() => hata = 'Bütün alanları doğru doldur');
                       return;
                     }
-                    depo.abonelikEkle(Abonelik(
-                      id: depo.yeniId(),
-                      ad: ad,
-                      tutar: tutar,
-                      gun: gun,
-                    ));
+                    depo.abonelikEkle(
+                      Abonelik(
+                        id: depo.yeniId(),
+                        ad: ad,
+                        tutar: tutar,
+                        gun: gun,
+                      ),
+                    );
                     Navigator.pop(context);
                   },
-                  child: const Text('Ekle',
-                      style: TextStyle(color: Renkler.murekkep, fontWeight: FontWeight.w700)),
+                  child: const Text(
+                    'Ekle',
+                    style: TextStyle(
+                      color: Renkler.murekkep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             );
